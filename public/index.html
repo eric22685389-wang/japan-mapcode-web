@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#c62828" />
+  <title>日本 MapCode 助手</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --primary: #c62828;
+      --primary-dark: #8e0000;
+      --primary-soft: #fdecea;
+      --bg: #f5f6fa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      border: 1px solid var(--border);
+    }
+
+    .hint {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 88px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s, transform 0.05s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      flex: 1;
+    }
+
+    .btn-secondary {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      flex: 1;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      flex: 1;
+    }
+
+    .btn-text {
+      background: transparent;
+      color: var(--primary);
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+
+    .loading-card {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error-card {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+      font-size: 14px;
+    }
+
+    .result-card {
+      background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%);
+      border-color: #f5c2c7;
+    }
+
+    .place-name {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+
+    .mapcode-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: 1px;
+      margin: 4px 0 8px;
+      word-break: break-all;
+    }
+
+    .coords {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .warn-text {
+      font-size: 13px;
+      color: #b91c1c;
+      margin: 0 0 10px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .history-header h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fafafa;
+      cursor: pointer;
+    }
+
+    .history-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(31, 41, 55, 0.94);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>日本 MapCode 助手</h1>
+  </header>
+
+  <main>
+    <section class="card">
+      <p class="hint">從 Google 地圖「分享」或複製網址／經緯度貼到下方，即可自動查詢日本車用 MapCode：</p>
+      <textarea id="inputBox" placeholder="例如：https://maps.app.goo.gl/... 或 35.65858, 139.74543"></textarea>
+      <div class="btn-row">
+        <button id="pasteBtn" class="btn-secondary" type="button">貼上並查詢</button>
+        <button id="lookupBtn" class="btn-primary" type="button">查詢 MapCode</button>
+      </div>
+    </section>
+
+    <section id="loadingCard" class="card loading-card hidden">
+      <div class="spinner"></div>
+      <span>正在解析 Google 地圖連結並查詢 MapCode...</span>
+    </section>
+
+    <section id="errorCard" class="card error-card hidden"></section>
+
+    <section id="resultCard" class="card result-card hidden">
+      <p id="resultName" class="place-name"></p>
+      <div id="resultCode" class="mapcode-value"></div>
+      <div id="resultCoords" class="coords"></div>
+      <p id="resultWarn" class="warn-text hidden">⚠ 此座標似乎不在日本境內，請確認地點是否正確。</p>
+      <div class="btn-row">
+        <button id="copyBtn" class="btn-primary" type="button">複製 MapCode</button>
+        <button id="copyCompactBtn" class="btn-outline" type="button">複製無空白</button>
+      </div>
+      <div style="text-align: right; margin-top: 8px;">
+        <button id="openMapBtn" class="btn-text" type="button">在 Google 地圖開啟 ↗</button>
+      </div>
+    </section>
+
+    <section id="historySection" class="card hidden">
+      <div class="history-header">
+        <h2 id="historyTitle">最近查詢紀錄</h2>
+        <button id="clearHistoryBtn" class="btn-text" type="button">全部清除</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'japan_mapcode_web_history_v1';
+    const inputBox = document.getElementById('inputBox');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const lookupBtn = document.getElementById('lookupBtn');
+    const loadingCard = document.getElementById('loadingCard');
+    const errorCard = document.getElementById('errorCard');
+    const resultCard = document.getElementById('resultCard');
+    const resultName = document.getElementById('resultName');
+    const resultCode = document.getElementById('resultCode');
+    const resultCoords = document.getElementById('resultCoords');
+    const resultWarn = document.getElementById('resultWarn');
+    const copyBtn = document.getElementById('copyBtn');
+    const copyCompactBtn = document.getElementById('copyCompactBtn');
+    const openMapBtn = document.getElementById('openMapBtn');
+    const historySection = document.getElementById('historySection');
+    const historyTitle = document.getElementById('historyTitle');
+    const historyList = document.getElementById('historyList');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const toastEl = document.getElementById('toast');
+
+    let currentResult = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    async function copyText(label, text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`已複製 ${label}：${text}`);
+      } catch (_) {
+        showToast('無法寫入剪貼簿，請手動長按複製');
+      }
+    }
+
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveToHistory(item) {
+      const list = loadHistory().filter(
+        (x) => !(x.mapCode === item.mapCode && x.placeName === item.placeName)
+      );
+      list.unshift(item);
+      const trimmed = list.slice(0, 50);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+      renderHistory();
+    }
+
+    function deleteHistoryItem(idx) {
+      const list = loadHistory();
+      list.splice(idx, 1);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      renderHistory();
+    }
+
+    function renderResult(item) {
+      currentResult = item;
+      resultName.textContent = item.placeName;
+      resultCode.textContent = item.mapCode;
+      resultCoords.textContent = `座標：${item.latitude.toFixed(6)}, ${item.longitude.toFixed(6)}`;
+      resultWarn.classList.toggle('hidden', item.isInJapan);
+      resultCard.classList.remove('hidden');
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      if (list.length === 0) {
+        historySection.classList.add('hidden');
+        return;
+      }
+      historySection.classList.remove('hidden');
+      historyTitle.textContent = `最近查詢紀錄 (${list.length})`;
+      historyList.innerHTML = '';
+
+      list.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'history-item';
+        row.onclick = () => {
+          inputBox.value = item.sourceUrl || '';
+          renderResult(item);
+          errorCard.classList.add('hidden');
+        };
+
+        const info = document.createElement('div');
+        info.className = 'history-info';
+        info.innerHTML = `
+          <div class="history-title"></div>
+          <div class="history-code"></div>
+        `;
+        info.querySelector('.history-title').textContent = item.placeName;
+        info.querySelector('.history-code').textContent = item.mapCode;
+
+        const actions = document.createElement('div');
+        actions.className = 'history-actions';
+
+        const copyItemBtn = document.createElement('button');
+        copyItemBtn.className = 'icon-btn';
+        copyItemBtn.type = 'button';
+        copyItemBtn.textContent = '複製';
+        copyItemBtn.onclick = (e) => {
+          e.stopPropagation();
+          copyText('MapCode', item.mapCode);
+        };
+
+        const delItemBtn = document.createElement('button');
+        delItemBtn.className = 'icon-btn';
+        delItemBtn.type = 'button';
+        delItemBtn.textContent = '刪除';
+        delItemBtn.onclick = (e) => {
+          e.stopPropagation();
+          deleteHistoryItem(idx);
+        };
+
+        actions.appendChild(copyItemBtn);
+        actions.appendChild(delItemBtn);
+        row.appendChild(info);
+        row.appendChild(actions);
+        historyList.appendChild(row);
+      });
+    }
+
+    async function doLookup(rawText) {
+      const text = (rawText ?? inputBox.value).trim();
+      if (!text) {
+        errorCard.textContent = '請先貼上 Google 地圖網址或經緯度座標。';
+        errorCard.classList.remove('hidden');
+        return;
+      }
+
+      inputBox.value = text;
+      errorCard.classList.add('hidden');
+      loadingCard.classList.remove('hidden');
+      lookupBtn.disabled = true;
+      pasteBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ input: text }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || '查詢失敗，請確認網址是否正確。');
+        }
+        renderResult(json.data);
+        saveToHistory(json.data);
+      } catch (err) {
+        errorCard.textContent = err.message || '查詢失敗，請確認伺服器與網路連線。';
+        errorCard.classList.remove('hidden');
+      } finally {
+        loadingCard.classList.add('hidden');
+        lookupBtn.disabled = false;
+        pasteBtn.disabled = false;
+      }
+    }
+
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const clip = (await navigator.clipboard.readText()).trim();
+        if (!clip) {
+          showToast('剪貼簿目前沒有文字內容');
+          return;
+        }
+        doLookup(clip);
+      } catch (_) {
+        showToast('瀏覽器未授權讀取剪貼簿，請手動貼到輸入框');
+      }
+    });
+
+    lookupBtn.addEventListener('click', () => doLookup());
+
+    copyBtn.addEventListener('click', () => {
+      if (currentResult) copyText('MapCode', currentResult.mapCode);
+    });
+
+    copyCompactBtn.addEventListener('click', () => {
+      if (currentResult) copyText('精簡格式', currentResult.mapCode.replace(/\s+/g, ''));
+    });
+
+    openMapBtn.addEventListener('click', () => {
+      if (!currentResult) return;
+      const url = currentResult.sourceUrl ||
+        `https://www.google.com/maps/search/?api=1&query=${currentResult.latitude},${currentResult.longitude}`;
+      window.open(url, '_blank', 'noopener');
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+    });
+
+    // 支援 PWA Web Share Target (?title=...&text=...&url=...)
+    const params = new URLSearchParams(window.location.search);
+    const sharedParts = [params.get('title'), params.get('text'), params.get('url')]
+      .map((s) => (s || '').trim())
+      .filter(Boolean);
+    if (sharedParts.length > 0) {
+      const combined = [...new Set(sharedParts)].join('\n');
+      doLookup(combined);
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    renderHistory();
+  </script>
+</body>
+</html>
