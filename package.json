@@ -1,0 +1,12 @@
+{
+  "name": "japan-mapcode-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "日本 MapCode 助手網頁與 PWA 版",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
