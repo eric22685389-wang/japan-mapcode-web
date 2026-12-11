@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { lookupFromInput } = require('./lib/mapcodeLookup');
+const { searchJapanPlaces } = require('./lib/placeSearch');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -32,7 +33,9 @@ const server = http.createServer(async (req, res) => {
     req.on('end', async () => {
       try {
         const json = JSON.parse(body || '{}');
-        const result = await lookupFromInput(json.input || '');
+        const result = await lookupFromInput(json.input || '', {
+          placeName: json.placeName || '',
+        });
         sendJson(res, 200, { ok: true, data: result });
       } catch (err) {
         sendJson(res, 400, { ok: false, error: err.message || '查詢失敗' });
@@ -44,11 +47,38 @@ const server = http.createServer(async (req, res) => {
   if (reqUrl.pathname === '/api/lookup' && req.method === 'GET') {
     try {
       const input = reqUrl.searchParams.get('input') || '';
-      const result = await lookupFromInput(input);
+      const placeName = reqUrl.searchParams.get('placeName') || '';
+      const result = await lookupFromInput(input, { placeName });
       sendJson(res, 200, { ok: true, data: result });
     } catch (err) {
       sendJson(res, 400, { ok: false, error: err.message || '查詢失敗' });
     }
+    return;
+  }
+
+  if (reqUrl.pathname === '/api/search' && req.method === 'GET') {
+    try {
+      const q = reqUrl.searchParams.get('q') || reqUrl.searchParams.get('query') || '';
+      const results = await searchJapanPlaces(q, 8);
+      sendJson(res, 200, { ok: true, results });
+    } catch (err) {
+      sendJson(res, 500, { ok: false, error: err.message || '地點搜尋失敗' });
+    }
+    return;
+  }
+
+  if (reqUrl.pathname === '/api/search' && req.method === 'POST') {
+    let body = '';
+    req.on('data', (chunk) => (body += chunk));
+    req.on('end', async () => {
+      try {
+        const json = JSON.parse(body || '{}');
+        const results = await searchJapanPlaces(json.q || json.query || '', 6);
+        sendJson(res, 200, { ok: true, results });
+      } catch (err) {
+        sendJson(res, 500, { ok: false, error: err.message || '地點搜尋失敗' });
+      }
+    });
     return;
   }
 
